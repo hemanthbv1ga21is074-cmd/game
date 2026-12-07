@@ -8,7 +8,9 @@ export interface WorkstationSeat {
   deskX: number;
   deskZ: number;
   occupantName?: string;
-  team?: 'web' | 'video' | 'general';
+  team?: 'web' | 'video' | 'general' | 'exec' | 'meeting';
+  seatHeight?: number;
+  approachRadius?: number;
 }
 
 /**
@@ -551,12 +553,12 @@ export class Room2Builder {
 
     // West-facing side of Central Spine (chairs in open West window aisle X ≈ -5.1 facing East)
     this.addMapleDeskStrip(-4.25, 0, 1.35, 7.1, false);
-    this.populateWorkstation(-4.25, -1.8, -Math.PI / 2, 'imac_studio', true, 'Dev 9', 'general');
-    this.populateWorkstation(-4.25, 1.8, -Math.PI / 2, 'beach_monitor', true, 'Dev 10', 'general');
+    this.populateWorkstation(-4.25, -1.8, -Math.PI / 2, 'imac_studio', true, undefined, 'general');
+    this.populateWorkstation(-4.25, 1.8, -Math.PI / 2, 'beach_monitor', true, undefined, 'general');
 
     // East-facing side of Central Spine (chair in central aisle X ≈ -1.7 facing West)
     this.addMapleDeskStrip(-2.55, 0, 1.35, 7.1, false);
-    this.populateWorkstation(-2.55, 0, Math.PI / 2, 'imac', true, 'Dev 11', 'general');
+    this.populateWorkstation(-2.55, 0, Math.PI / 2, 'imac', true, undefined, 'general');
 
     // --- 3. VIDEO TEAM: 2 ENDING SEATINGS (4 PEOPLE: Chaitra, Anagha, Pramod, Prajwal) ---
     // Ending Pod A (South-West/Center-South Pod at Z = +7.4)
@@ -838,7 +840,7 @@ export class Room2Builder {
     this.scene.add(mesh);
   }
 
-  public setTvState(state: 'idle' | 'alert' | 'deployed'): void {
+  public setTvState(state: 'idle' | 'alert' | 'deployed' | 'video_alert' | 'video_deployed'): void {
     if (!this.tvScreenMesh) return;
     const canvas = document.createElement('canvas');
     canvas.width = 512;
@@ -877,6 +879,38 @@ export class Room2Builder {
       ctx.fillStyle = '#fde047';
       ctx.font = '700 18px monospace';
       ctx.fillText('HEMANTH • HARSHITHA • VIDYA • ULLAS', 256, 208);
+    } else if (state === 'video_alert') {
+      ctx.fillStyle = '#451a03';
+      ctx.fillRect(0, 0, 512, 280);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(8, 8, 496, 264);
+      ctx.fillStyle = '#fde047';
+      ctx.font = '900 28px Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('🎬 VIDEO DEADLINE 🎬', 256, 92);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 38px Impact, sans-serif';
+      ctx.fillText('4K LAUNCH REEL DUE!', 256, 152);
+      ctx.fillStyle = '#fed7aa';
+      ctx.font = '700 18px monospace';
+      ctx.fillText('CHAITRA • ANAGHA • PRAMOD • PRAJWAL', 256, 208);
+    } else if (state === 'video_deployed') {
+      ctx.fillStyle = '#0c1938';
+      ctx.fillRect(0, 0, 512, 280);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(8, 8, 496, 264);
+      ctx.fillStyle = '#fde047';
+      ctx.font = '900 28px Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('SACHIN // VIDEO TEAM', 256, 92);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 38px Impact, sans-serif';
+      ctx.fillText('4K MASTER STREAMING!', 256, 152);
+      ctx.fillStyle = '#86efac';
+      ctx.font = '700 18px monospace';
+      ctx.fillText('ROOM 3 SCREENING APPROVED!', 256, 208);
     } else {
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(0, 0, 512, 280);

@@ -86,7 +86,7 @@ class GrandTheftOfficeGame {
     this.switcher = new CharacterSwitcher(this.scene, this.physics, this.audio, this.profiles);
     this.chaos = new ChaosPropsSystem(this.scene, this.physics, this.audio);
     this.wanted = new WantedSystem(this.scene, this.physics, this.audio);
-    this.seatedTeam = new SeatedTeamSystem(this.scene, this.world.room2.workstationSeats);
+    this.seatedTeam = new SeatedTeamSystem(this.scene, this.physics, this.world.allSeats);
     this.cutscenes = new CutsceneDirector((speaker, line, avatarUrl, pitch, durationMs) => {
       this.audio.speak(line, pitch ?? 1.0);
       this.hud.showSubtitle(speaker, line, avatarUrl, durationMs ?? 3800);
@@ -179,6 +179,17 @@ class GrandTheftOfficeGame {
   private wireSystemCallbacks(): void {
     this.chaos.onAreaImpulse = (center, radius, force) => {
       this.wanted.applyImpulseToAgents(center, radius, force);
+      this.seatedTeam.applyImpulse(center, radius, force);
+    };
+
+    this.seatedTeam.onWorkerHit = (name, quote) => {
+      this.audio.playShove();
+      this.hud.showSubtitle(name, quote, undefined, 2600);
+    };
+
+    this.wanted.onCoworkerHit = (name, quote) => {
+      this.audio.playShove();
+      this.hud.showSubtitle(name, quote, undefined, 2600);
     };
 
     this.chaos.onChaosEvent = (heatAmount, cashBonus, reason) => {
@@ -293,6 +304,64 @@ class GrandTheftOfficeGame {
             voicePitch: m1.voicePitch,
           },
         ]);
+      } else if (trigger.id === 'm2_espresso') {
+        this.world.room2.setTvState('video_alert');
+        this.seatedTeam.triggerTeamReaction(6.5);
+        this.cutscenes.play([
+          {
+            fromPos: [-4.5, 2.8, 1.5],
+            toPos: [1.5, 2.3, 4.2],
+            fromLook: [2.8, 1.9, 12.9],
+            toLook: [2.8, 1.9, 12.9],
+            duration: 2.8,
+            titleCard: { kicker: 'MISSION 02 // VIDEO TEAM', heading: '4K RENDER RUSH' },
+            speaker: 'CLIENT LAUNCH ALERT',
+            line: '4K Launch Reel is due in Room 3! All eyes are on Sachin and the Video Team!',
+            onShotStart: () => this.audio.playSirenBlip(),
+          },
+          {
+            fromPos: [-5.4, 1.85, 5.2],
+            toPos: [-1.2, 1.85, 5.4],
+            fromLook: [-3.85, 1.2, 8.0],
+            toLook: [-1.75, 1.2, 8.0],
+            duration: 2.9,
+            speaker: 'Chaitra & Anagha',
+            line: 'Sachin! Intro drone reel and office B-roll are exported — grab them from our desks!',
+            voicePitch: 1.15,
+          },
+          {
+            fromPos: [1.5, 1.85, 5.2],
+            toPos: [6.0, 1.85, 5.4],
+            fromLook: [3.15, 1.2, 8.0],
+            toLook: [5.25, 1.2, 8.0],
+            duration: 2.9,
+            speaker: 'Pramod & Prajwal',
+            line: 'Color grade and audio mix are locked! Render at the Mac Studio and push to Room 3!',
+            voicePitch: 0.96,
+          },
+          {
+            fromPos: [-1.2, 1.9, -4.4],
+            toPos: [-2.8, 1.8, -5.0],
+            fromLook: [m1.spawnPos[0], 1.5, m1.spawnPos[1]],
+            toLook: [m1.spawnPos[0], 1.5, m1.spawnPos[1]],
+            duration: 2.5,
+            speaker: m1.name,
+            line: 'Sachin! You collect the clips and render — I will unlock the Room 1 Glass Meeting AV link!',
+            avatarUrl: getManagerPortraitSrc(m1),
+            voicePitch: m1.voicePitch,
+          },
+          {
+            fromPos: [2.4, 1.65, 4.6],
+            toPos: [3.6, 1.85, 5.2],
+            fromLook: [m2.spawnPos[0], 1.55, m2.spawnPos[1]],
+            toLook: [m2.spawnPos[0], 1.55, m2.spawnPos[1]],
+            duration: 2.5,
+            speaker: m2.name,
+            line: 'Chaitra, Anagha, Pramod, Prajwal — let us premiere this 4K cut in Room 3!',
+            avatarUrl: getManagerPortraitSrc(m2),
+            voicePitch: m2.voicePitch,
+          },
+        ]);
       } else {
         const prof = this.switcher.active.avatar.profile;
         this.audio.speak(trigger.introLine, prof.voicePitch);
@@ -328,9 +397,44 @@ class GrandTheftOfficeGame {
               toLook: [2.8, 1.4, 11.2],
               duration: 2.5,
               speaker: m2.name,
-              line: 'And the 4K client demo is rolling on the big screen! What a save!',
+              line: 'Now step into M2 or click Start M2 — Video Team is up next!',
               avatarUrl: getManagerPortraitSrc(m2),
               voicePitch: m2.voicePitch,
+            },
+          ],
+          () => {
+            this.hud.showBigBanner('MISSION PASSED!', `${trigger.title} — KPI CRED +$${trigger.rewardCash.toLocaleString()}`, false, 3800);
+          }
+        );
+      } else if (trigger.id === 'm2_espresso') {
+        this.world.room2.setTvState('video_deployed');
+        this.seatedTeam.triggerTeamReaction(5.0);
+        this.chaos.spawnPaperConfetti(new THREE.Vector3(23.8, 2.4, 6.5), 36);
+        const m1 = this.profiles[0];
+        const m2 = this.profiles[1] ?? m1;
+        this.cutscenes.play(
+          [
+            {
+              fromPos: [16.5, 2.4, 2.2],
+              toPos: [19.2, 2.1, 6.5],
+              fromLook: [24.0, 1.7, 12.8],
+              toLook: [23.8, 1.5, 8.5],
+              duration: 3.0,
+              speaker: m2.name,
+              line: '4K MASTER PREMIERED IN ROOM 3! Chaitra, Anagha, Pramod & Prajwal crushed it!',
+              avatarUrl: getManagerPortraitSrc(m2),
+              voicePitch: m2.voicePitch,
+            },
+            {
+              fromPos: [20.5, 2.0, 4.0],
+              toPos: [22.2, 2.0, 4.8],
+              fromLook: [23.8, 1.4, 6.5],
+              toLook: [23.8, 1.4, 6.5],
+              duration: 2.4,
+              speaker: m1.name,
+              line: 'Web Team and Video Team both delivered — Room 3 screening is a hit!',
+              avatarUrl: getManagerPortraitSrc(m1),
+              voicePitch: m1.voicePitch,
             },
           ],
           () => {
@@ -373,6 +477,13 @@ class GrandTheftOfficeGame {
       } else {
         this.missions.startMission(this.missions.triggers[0]);
       }
+    });
+
+    document.getElementById('btn-start-m2')?.addEventListener('click', () => {
+      if (this.missions.activeMission) {
+        this.missions.cancelMission();
+      }
+      this.missions.startMission(this.missions.triggers[1]);
     });
   }
 
@@ -495,6 +606,8 @@ class GrandTheftOfficeGame {
       avatar.updateAnimation(dt, Math.abs(v.speed), true);
 
       this.chaos.applyMoverRamming(v.position, v.radius, Math.abs(v.speed));
+      this.wanted.applyMoverHit(v.position, v.radius + 0.55, Math.abs(v.speed));
+      this.seatedTeam.applyMoverHit(v.position, v.radius + 0.55, Math.abs(v.speed));
 
       if (this.input.wasPressed('KeyR')) {
         this.audio.playHorn(v.isCar);
@@ -584,6 +697,8 @@ class GrandTheftOfficeGame {
 
     avatar.updateAnimation(dt, actualSpeed, false);
     this.chaos.applyMoverRamming(avatar.position, 0.55, actualSpeed);
+    this.wanted.applyMoverHit(avatar.position, 0.85, actualSpeed);
+    this.seatedTeam.applyMoverHit(avatar.position, 0.85, actualSpeed);
 
     return interactHtml;
   }

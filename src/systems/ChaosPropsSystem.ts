@@ -597,7 +597,7 @@ export class ChaosPropsSystem {
           }
         }
         // Knockback HR / NPCs
-        this.onAreaImpulse?.(proj.pos, 0.85, 9);
+        this.onAreaImpulse?.(proj.pos, 1.05, 11);
       } else if (proj.kind === 'bomb' && proj.pos.y <= 0.18) {
         this.audio.playExplosion();
         this.spawnPaperConfetti(proj.pos.clone().setY(0.5), 26);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PhysicsWorld } from '../core/PhysicsWorld';
+import { WorkstationSeat } from './Room2Builder';
 
 /**
  * Builds ROOM 1 and ROOM 3 connected directly across the RV Corridor (X = +9.15 .. +14.5) from Room 2:
@@ -10,6 +11,8 @@ import { PhysicsWorld } from '../core/PhysicsWorld';
  *     * Big Meeting Room vibe with acoustic wood slats, panoramic screen, credenza & Big Seating for 4
  */
 export class Rooms1And3Builder {
+  public seats: WorkstationSeat[] = [];
+
   constructor(
     private scene: THREE.Scene,
     private physics: PhysicsWorld
@@ -155,6 +158,16 @@ export class Rooms1And3Builder {
       this.scene.add(mon);
     }
     this.addExecutiveChair(18.5, -9.6, Math.PI, 0x1e293b, 0.85);
+    this.seats.push({
+      x: 18.5,
+      z: -9.65,
+      rotY: Math.PI,
+      deskX: 18.5,
+      deskZ: -10.8,
+      team: 'exec',
+      seatHeight: 0.48,
+      approachRadius: 0.42,
+    });
 
     // --- RIGHT SIDE: ENCLOSED GLASS ROOM WITH SMALL MEETING ROOM (X: 25 .. 32.3, Z: -12.6 .. -0.6) ---
     this.addWall(25.0, -9.2, 0.25, 7.2, 3.4, 0x38bdf8, true); // West glass wall north
@@ -170,13 +183,24 @@ export class Rooms1And3Builder {
     this.physics.addStaticBox(28.6, 0.45, -6.5, 2.2, 0.9, 4.4);
 
     // 4 neat small-meeting-room chairs
-    for (const [cx, cz, ry] of [
+    const smallMeetingSeats: [number, number, number][] = [
       [27.0, -5.3, Math.PI / 2],
       [27.0, -7.7, Math.PI / 2],
       [30.2, -5.3, -Math.PI / 2],
       [30.2, -7.7, -Math.PI / 2],
-    ]) {
+    ];
+    for (const [cx, cz, ry] of smallMeetingSeats) {
       this.addExecutiveChair(cx, cz, ry, 0x0284c7, 0.75);
+      this.seats.push({
+        x: cx,
+        z: cz,
+        rotY: ry,
+        deskX: 28.6,
+        deskZ: -6.5,
+        team: 'meeting',
+        seatHeight: 0.44,
+        approachRadius: 0.44,
+      });
     }
 
     const smallTv = new THREE.Mesh(
@@ -261,6 +285,17 @@ export class Rooms1And3Builder {
     for (const [sx, sz, ry] of bigFour) {
       this.addExecutiveChair(sx, sz, ry, 0x9a4e24, 1.28);
       this.physics.addStaticBox(sx, 0.6, sz, 1.5, 1.2, 1.5);
+      // Offset hips slightly forward onto the plush seat cushion so knees clear the front edge
+      this.seats.push({
+        x: sx + Math.sin(ry) * 0.42,
+        z: sz + Math.cos(ry) * 0.42,
+        rotY: ry,
+        deskX: tx,
+        deskZ: tz,
+        team: 'exec',
+        seatHeight: 0.68,
+        approachRadius: 1.35,
+      });
     }
   }
 

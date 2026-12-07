@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PhysicsWorld } from '../core/PhysicsWorld';
-import { Room2Builder } from './Room2Builder';
+import { Room2Builder, WorkstationSeat } from './Room2Builder';
 import { Rooms1And3Builder } from './Rooms1And3Builder';
 
 export interface ZoneDef {
@@ -22,6 +22,7 @@ export class WorldBuilder {
   public espressoBarPos = new THREE.Vector3(7.5, 0, 10.6);
   public room2: Room2Builder;
   private rooms1And3: Rooms1And3Builder;
+  public allSeats: WorkstationSeat[] = [];
 
   constructor(
     private scene: THREE.Scene,
@@ -36,6 +37,7 @@ export class WorldBuilder {
     this.buildOutdoorGroundAndCorridor();
     this.room2.build();
     this.rooms1And3.build();
+    this.allSeats = [...this.room2.workstationSeats, ...this.rooms1And3.seats];
     this.buildOutdoorCampus();
 
     this.serverTerminals = [

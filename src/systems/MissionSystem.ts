@@ -254,8 +254,8 @@ export class MissionSystem {
         title: 'Video Team: 4K Render Rush',
         startPos: new THREE.Vector3(1.5, 0, 4.2),
         color: 0xf59e0b,
-        rewardCash: 2200,
-        introLine: 'Sachin needs the 4K reel live! Grab clips from Chaitra, Anagha, Pramod & Prajwal, render at the Mac Studio, and screen on the South TV!',
+        rewardCash: 3000,
+        introLine: 'Sachin needs the 4K launch reel in Room 3! Collect 4 clips from Chaitra, Anagha, Pramod & Prajwal, render at the Mac Studio, unlock Room 1 AV, and screen in Room 3!',
       },
       {
         id: 'm3_prod',
@@ -296,7 +296,7 @@ export class MissionSystem {
   public get missionStepProgress(): { step: number; total: number; label: string } | null {
     if (!this.activeMission) return null;
     const id = this.activeMission.trigger.id;
-    const total = id === 'm1_standup' ? 5 : id === 'm2_espresso' ? 3 : 2;
+    const total = id === 'm1_standup' || id === 'm2_espresso' ? 5 : 2;
     return {
       step: this.activeMission.step,
       total,
@@ -329,7 +329,9 @@ export class MissionSystem {
         return nextClip ? `GRAB: ${nextClip.label.toUpperCase()}` : 'CLIPS READY';
       }
       if (m.step === 2) return 'RENDER AT MAC STUDIO';
-      return 'SCREEN ON SOUTH 65" TV';
+      if (m.step === 3) return 'UNLOCK ROOM 1 GLASS AV';
+      if (m.step === 4) return 'GRAB MASTER AT SOUTH TV';
+      return 'SCREEN IN ROOM 3 LOUNGE';
     }
     if (m.trigger.id === 'm3_prod') {
       return m.step === 1 ? 'HACK TERMINAL (WALK IN)' : 'ESCAPE OUT RV DOORS';
@@ -368,14 +370,14 @@ export class MissionSystem {
       this.activeMission = {
         trigger,
         step: 1,
-        timer: 110,
+        timer: 145,
         hasTimer: true,
-        objectiveHtml: 'Stage 1/3 (Sachin): Grab <span class="hl-yellow">Chaitra\'s Intro Reel (0 / 4)</span> from the Video Team desks!',
+        objectiveHtml: 'Stage 1/5 (Sachin): Grab <span class="hl-yellow">Chaitra\'s Intro Reel (0 / 4)</span> from the Video Team desks!',
         waypoint: this.videoClipPickups[0].pos.clone(),
         hackedTerminals: new Set(),
         collectedUsbCount: 0,
       };
-      this.onRequestSwitchManager?.(1); // Switch to Sachin for Video Team mission!
+      this.onRequestSwitchManager?.(1); // Switch to Sachin for Video Team Level 2!
     } else if (trigger.id === 'm3_prod') {
       this.activeMission = {
         trigger,
@@ -554,7 +556,7 @@ export class MissionSystem {
       }
     }
 
-    // Mission 2: Video Team — 4K Render Rush (Sachin + Chaitra, Anagha, Pramod, Prajwal)
+    // Mission 2: Level 2 — Video Team 4K Render Rush (Sachin + Chaitra, Anagha, Pramod, Prajwal -> Room 1 AV -> Room 3!)
     if (m.trigger.id === 'm2_espresso') {
       for (const c of this.videoClipPickups) {
         if (!c.collected) {
@@ -575,18 +577,41 @@ export class MissionSystem {
         const nextClip = this.videoClipPickups.find((c) => !c.collected);
         if (nextClip) {
           m.waypoint = nextClip.pos.clone();
-          m.objectiveHtml = `Stage 1/3: Grab <span class="hl-yellow">${nextClip.label}</span> (${m.collectedUsbCount} / 4 Video Clips)`;
+          m.objectiveHtml = `Stage 1/5 (Sachin): Grab <span class="hl-yellow">${nextClip.label}</span> (${m.collectedUsbCount} / 4 Video Clips)`;
         } else {
           m.step = 2;
           m.waypoint = new THREE.Vector3(-5.8, 0, -1.8);
-          m.objectiveHtml = 'Stage 2/3: All 4 clips ready! Render at the <span class="hl-yellow">Central Mac Studio Desk</span>!';
+          m.objectiveHtml = 'Stage 2/5 (Sachin): All 4 clips ready! Render at the <span class="hl-yellow">Central Mac Studio Desk</span>!';
+          this.onMissionStepCue?.('Sachin', 'All 4 Video Team clips collected! Heading to the Mac Studio to export!');
         }
       } else if (m.step === 2 && m.waypoint && playerPos.distanceTo(m.waypoint) < 2.2) {
         m.step = 3;
+        this.audio.playMissionPassed();
+        m.waypoint = new THREE.Vector3(25.8, 0, -4.3); // Room 1 Glass Small Meeting Room!
+        m.objectiveHtml = 'Stage 3/5 (Web Lead): Cross RV Corridor → <span class="hl-yellow">Room 1 Glass Meeting Room</span> to unlock AV link!';
+        this.onMissionStepCue?.('Web Lead', 'Switching to me! Unlocking the Room 1 Glass Meeting Room AV link for Sachin!');
+        this.onRequestSwitchManager?.(0);
+      } else if (m.step === 3 && m.waypoint) {
+        if (playerPos.x < 14.5) {
+          m.objectiveHtml = 'Stage 3/5 (Web Lead): Exit <span class="hl-yellow">East RV Doors → Enter Room 1</span> (Glass Meeting Room on right)!';
+        } else {
+          m.objectiveHtml = 'Stage 3/5 (Web Lead): Step inside the <span class="hl-yellow">Glass Small Meeting Room</span> to unlock AV!';
+        }
+        if (playerPos.distanceTo(m.waypoint) < 2.4) {
+          m.step = 4;
+          this.audio.playCoffeeBoost();
+          m.waypoint = new THREE.Vector3(2.8, 0, 11.2);
+          m.objectiveHtml = 'Stage 4/5 (Sachin): AV synced! Grab the 4K Master at <span class="hl-yellow">Room 2 South 65" TV</span>!';
+          this.onMissionStepCue?.('Sachin', 'AV link is green! Grabbing the 4K Master from Room 2 South TV!');
+          this.onRequestSwitchManager?.(1);
+        }
+      } else if (m.step === 4 && m.waypoint && playerPos.distanceTo(m.waypoint) < 2.6) {
+        m.step = 5;
         this.audio.playCoffeeBoost();
-        m.waypoint = new THREE.Vector3(2.8, 0, 11.2);
-        m.objectiveHtml = 'Stage 3/3: 4K Master exported! Deliver to the <span class="hl-yellow">South 65" TV</span>!';
-      } else if (m.step === 3 && m.waypoint && playerPos.distanceTo(m.waypoint) < 2.6) {
+        m.waypoint = new THREE.Vector3(18.2, 0, 6.5); // Room 3 Big 4-Seat Executive Lounge!
+        m.objectiveHtml = 'Stage 5/5 (Sachin): Exit <span class="hl-yellow">East RV Doors → Room 3 Big 4-Seat Lounge</span> for final screening!';
+        this.onMissionStepCue?.('Sachin', 'Got the 4K Master! Bringing it into Room 3 Big Lounge right now!');
+      } else if (m.step === 5 && m.waypoint && playerPos.distanceTo(m.waypoint) < 2.6) {
         this.completeMission();
         return;
       }
