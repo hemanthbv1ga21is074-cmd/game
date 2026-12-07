@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Grand Theft Office — Corporate Chaos</title>
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+
+    <!-- GTA V Sky-Cam Transition Vignette/Flash -->
+    <div id="skycam-flash" class="skycam-flash" aria-hidden="true"></div>
+
+    <!-- Cutscene Letterbox Bars, Mission Intro Card & Skip Pill -->
+    <div id="letterbox-top" class="letterbox letterbox-top" aria-hidden="true"></div>
+    <div id="letterbox-bottom" class="letterbox letterbox-bottom" aria-hidden="true"></div>
+    <div id="mission-intro-card" class="mission-intro-card hidden" aria-hidden="true">
+      <div id="mission-intro-kicker" class="mission-intro-kicker">MISSION 01</div>
+      <div id="mission-intro-heading" class="mission-intro-heading">PROD DEPLOY CRISIS</div>
+    </div>
+    <button type="button" id="cutscene-skip-btn" class="cutscene-skip-btn hidden">
+      SKIP CUTSCENE <kbd>SPACE</kbd>
+    </button>
+
+    <!-- Big GTA Banner (MISSION PASSED / REPORTED TO HR) -->
+    <div id="big-banner" class="big-banner hidden" aria-live="polite">
+      <div id="big-banner-title" class="big-banner-title">MISSION PASSED!</div>
+      <div id="big-banner-sub" class="big-banner-sub">KPI RESPECT +1,000</div>
+    </div>
+
+    <!-- GTA V Animated Video-Style Homescreen -->
+    <section id="title-screen" class="title-screen">
+      <!-- Layer 1: Teal & Sunset Color Grade + Film Grain + Drifting Embers -->
+      <div class="title-backdrop-tint"></div>
+      <div class="title-film-grain" aria-hidden="true"></div>
+      <div class="title-particles" aria-hidden="true"></div>
+
+      <!-- Layer 2: Multi-Slide GTA V Ken Burns Parallax Artwork Reel -->
+      <div id="title-reel" class="title-reel" aria-hidden="true"></div>
+
+      <!-- Layer 3: Rockstar-Style Minimalist HUD Overlay -->
+      <div class="title-hud-overlay">
+        <div class="title-top-bar">
+          <div class="gta-location-tag">
+            <span class="loc-dot"></span> RV INFORMATION TECHNOLOGIES &bull; ROOM 2
+          </div>
+          <div id="title-slide-quote" class="title-slide-quote">
+            "Rain or shine, the Web Team ships today!"
+          </div>
+        </div>
+
+        <div class="title-bottom-bar">
+          <div class="title-brand-col">
+            <div class="gta-badge">STORY MODE &bull; CORPORATE SANDBOX</div>
+            <h1 class="gta-logo">
+              <span class="gta-logo-top">GRAND THEFT</span>
+              <span class="gta-logo-main">OFFICE</span>
+            </h1>
+
+            <div id="title-roster-grid" class="title-roster-grid"></div>
+
+            <div class="title-actions">
+              <button type="button" id="btn-play" class="btn-gta-primary">
+                ▶ ENTER STORY MODE
+              </button>
+              <button type="button" id="btn-open-roster-title" class="btn-gta-secondary">
+                🎭 CUSTOMIZE MANAGERS
+              </button>
+            </div>
+
+            <div class="controls-strip">
+              <span><kbd>WASD</kbd> Move / Drive</span>
+              <span><kbd>V</kbd> 2D / 3D Cam</span>
+              <span><kbd>Click</kbd> Weapon</span>
+              <span><kbd>Space</kbd> Ultimate</span>
+              <span><kbd>F</kbd> Ride Chair / Car</span>
+              <span><kbd>Tab</kbd> GTA Wheel</span>
+            </div>
+          </div>
+
+          <div class="title-loading-col">
+            <div class="gta-loading-pill">
+              <span class="gta-spinner" aria-hidden="true"></span>
+              <div class="gta-loading-meta">
+                <div class="gta-loading-label">ROOM 2 &bull; 11 DEVS ACTIVE</div>
+                <div class="gta-loading-track"><div class="gta-loading-fill"></div></div>
+              </div>
+            </div>
+            <div id="title-reel-dots" class="title-reel-dots"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- In-Game GTA HUD -->
+    <div id="hud" class="hud hidden">
+      <!-- Top Left: Quick Controls & Active Buffs -->
+      <div class="hud-top-left">
+        <div class="hud-toolbar">
+          <button type="button" id="btn-start-m1" class="hud-pill-btn" title="Start / Cancel Mission">
+            🎬 Start M1
+          </button>
+          <button type="button" id="btn-open-roster-hud" class="hud-pill-btn" title="Customize Manager Names & Photos (P)">
+            🎭 Customize Managers <kbd>P</kbd>
+          </button>
+          <button type="button" id="btn-voice-toggle" class="hud-pill-btn" title="Toggle Sound & Voice">
+            🔊 Audio: ON
+          </button>
+          <button type="button" id="btn-help-toggle" class="hud-pill-btn" title="Controls Help (H)">
+            ⌨ Controls
+          </button>
+        </div>
+
+        <div id="controls-help-card" class="controls-help-card hidden">
+          <div><kbd>WASD</kbd> Walk / Steer &bull; <kbd>V</kbd> Toggle 2D/3D Cam &bull; <kbd>Right-Drag</kbd> Orbit 3D</div>
+          <div><kbd>Shift</kbd> Sprint &bull; <kbd>Left-Click</kbd> Fire Office Weapon</div>
+          <div><kbd>Q</kbd> / <kbd>E</kbd> Cycle Office Weapon</div>
+          <div><kbd>Space</kbd> Manager Special (or Handbrake in Car)</div>
+          <div><kbd>F</kbd> Board / Exit Chair, Cart, or Car</div>
+          <div><kbd>1–4</kbd> / Hold <kbd>Tab</kbd> GTA V Manager Switch</div>
+          <div><kbd>R</kbd> Horn / Taunt Catchphrase</div>
+        </div>
+
+        <div id="espresso-buff" class="status-chip chip-espresso hidden">
+          ☕ DOUBLE ESPRESSO RUSH — 2X TURBO
+        </div>
+        <div id="vehicle-badge" class="status-chip chip-vehicle hidden">
+          🛞 Riding Vehicle — <kbd>F</kbd> Exit &bull; <kbd>Space</kbd> Drift &bull; <kbd>R</kbd> Horn
+        </div>
+      </div>
+
+      <!-- Top Right: KPI Cash, Weapon & Special -->
+      <div class="hud-top-right">
+        <div id="wanted-container" class="wanted-container hidden">
+          <div id="wanted-stars" class="wanted-stars" aria-label="HR Wanted Level">
+            <span class="star">★</span>
+            <span class="star">★</span>
+            <span class="star">★</span>
+            <span class="star">★</span>
+            <span class="star">★</span>
+          </div>
+          <div id="wanted-label" class="wanted-label">HR STATUS: COMPLIANT</div>
+          <div id="evade-bar-wrap" class="evade-bar-wrap hidden">
+            <div id="evade-bar-fill" class="evade-bar-fill"></div>
+          </div>
+        </div>
+
+        <div id="cash-display" class="cash-display">$2,500</div>
+        <div id="cash-popup-feed" class="cash-popup-feed" aria-live="polite"></div>
+
+        <div id="weapon-badge" class="weapon-badge">
+          <span id="weapon-icon" class="weapon-icon">📎</span>
+          <div class="weapon-meta">
+            <div id="weapon-name" class="weapon-name">Red Stapler Blaster</div>
+            <div class="weapon-hint"><kbd>Click</kbd> Use &bull; <kbd>Q/E</kbd> Switch</div>
+          </div>
+        </div>
+
+        <div id="ability-badge" class="ability-badge">
+          <div class="ability-header">
+            <span id="ability-name">git push --force</span>
+            <span id="ability-status" class="ability-ready">READY [SPACE]</span>
+          </div>
+          <div class="ability-bar-track">
+            <div id="ability-bar-fill" class="ability-bar-fill" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Left: GTA V Radar + Health/Stamina/Special Strip -->
+      <div class="hud-bottom-left">
+        <div class="minimap-frame">
+          <canvas id="minimap-canvas" width="200" height="200"></canvas>
+          <div class="minimap-north" id="minimap-north">N</div>
+          <div class="gta-radar-bars" aria-hidden="true">
+            <div class="radar-bar radar-hp"><span style="width: 100%"></span></div>
+            <div class="radar-bar radar-stam"><span style="width: 88%"></span></div>
+            <div class="radar-bar radar-spec"><span style="width: 100%"></span></div>
+          </div>
+        </div>
+        <div id="zone-label" class="zone-label">OPEN CUBICLE FLOOR</div>
+      </div>
+
+      <!-- Bottom Center: Mission Objective, Prompts & Subtitles -->
+      <div class="hud-bottom-center">
+        <div id="interact-prompt" class="interact-prompt hidden"></div>
+
+        <div id="mission-box" class="mission-box">
+          <div class="mission-header">
+            <span id="mission-title" class="mission-title">FREE ROAM — OFFICE SANDBOX</span>
+            <div class="mission-header-right">
+              <span id="mission-dist-badge" class="mission-dist-badge hidden">14m</span>
+              <span id="mission-timer" class="mission-timer hidden">01:30</span>
+            </div>
+          </div>
+          <div id="mission-step-bar" class="mission-step-bar hidden">
+            <div id="mission-step-fill" class="mission-step-fill" style="width: 20%"></div>
+          </div>
+          <div id="mission-objective" class="mission-objective">
+            Step into any glowing <span class="hl-yellow">Mission Marker (M1–M4)</span> on the floor or radar!
+          </div>
+        </div>
+
+        <div id="subtitle-box" class="subtitle-box hidden">
+          <img id="subtitle-avatar" class="subtitle-avatar" alt="" />
+          <div class="subtitle-content">
+            <span id="subtitle-speaker" class="subtitle-speaker"></span>
+            <span id="subtitle-text" class="subtitle-text"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Right: GTA V Dual-Manager Radial Switcher -->
+      <div class="hud-bottom-right">
+        <div class="wheel-caption">HOLD <kbd>TAB</kbd> GTA WHEEL &bull; <kbd>1</kbd> / <kbd>2</kbd></div>
+        <div id="char-wheel" class="mini-radial-wheel" role="group" aria-label="Manager Radial Switcher">
+          <svg class="mini-wheel-svg" viewBox="0 0 190 190" aria-hidden="true">
+            <circle class="mini-wheel-orbit" cx="95" cy="95" r="84" />
+            <circle class="mini-wheel-track" cx="95" cy="95" r="66" />
+            <g id="mini-wheel-rotor" class="mini-wheel-rotor">
+              <path
+                id="mini-wheel-arc"
+                class="mini-wheel-arc"
+                d="M 55 24 A 80 80 0 0 1 135 24"
+              />
+              <polygon id="mini-wheel-needle" class="mini-wheel-needle" points="95,6 88,18 102,18" />
+            </g>
+          </svg>
+          <div id="mini-wheel-slots" class="mini-wheel-slots"></div>
+          <button
+            type="button"
+            id="btn-open-radial-wheel"
+            class="mini-wheel-center-btn"
+            title="Open GTA V Slow-Mo Manager Switch Wheel (Tab)"
+          >
+            <span class="mini-center-icon">⚡</span>
+            <span class="mini-center-txt">TAB</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Full-Screen GTA V Slow-Motion Character Switch Wheel -->
+      <div id="radial-wheel-overlay" class="radial-wheel-overlay" hidden>
+        <div id="radial-slowmo-vignette" class="radial-slowmo-vignette"></div>
+        <div class="radial-scanlines" aria-hidden="true"></div>
+
+        <div class="radial-wheel-stage" id="radial-wheel-stage">
+          <div id="radial-burst-ring" class="radial-burst-ring" aria-hidden="true"></div>
+
+          <!-- Rotating GTA V Split-Hemisphere Ring + Spring Selector Arc -->
+          <svg class="radial-svg" viewBox="0 0 520 520" aria-hidden="true">
+            <circle class="radial-outer-ticks" cx="260" cy="260" r="242" />
+            <!-- Left Hemisphere (Manager 1 - West) -->
+            <path
+              id="wedge-path-0"
+              class="radial-wedge-path"
+              d="M 254 52 A 208 208 0 0 0 254 468 L 254 374 A 114 114 0 0 1 254 146 Z"
+            />
+            <!-- Right Hemisphere (Manager 2 - East) -->
+            <path
+              id="wedge-path-1"
+              class="radial-wedge-path"
+              d="M 266 52 A 208 208 0 0 1 266 468 L 266 374 A 114 114 0 0 0 266 146 Z"
+            />
+
+            <!-- Spring-Animated Rotating Active Arc -->
+            <g id="radial-Pointer-rotor" class="radial-pointer-rotor">
+              <path
+                id="radial-active-arc"
+                class="radial-active-arc"
+                d="M 118 106 A 210 210 0 0 1 402 106"
+              />
+              <polygon id="radial-active-arrow" class="radial-active-arrow" points="260,28 247,48 273,48" />
+            </g>
+          </svg>
+
+          <!-- 2 Large GTA V Animated Portrait Slice Cards -->
+          <div id="radial-nodes" class="radial-nodes"></div>
+
+          <!-- Dynamic GTA V Center Stat Inspection Hub -->
+          <div class="radial-center-hub">
+            <div class="radial-hub-badge">GTA OFFICE SWITCH</div>
+            <div id="radial-hub-name" class="radial-hub-name">Manager 1</div>
+            <div id="radial-hub-role" class="radial-hub-role">Room 1 Lead Manager</div>
+            <div id="radial-hub-zone" class="radial-hub-zone">📍 ROOM 1 — MANAGER CUBICLE</div>
+
+            <div class="radial-stats">
+              <div class="radial-stat-row">
+                <span>SPECIAL</span>
+                <div class="radial-stat-track segmented"><div id="stat-bar-spec" class="radial-stat-fill"></div></div>
+              </div>
+              <div class="radial-stat-row">
+                <span>AUTH</span>
+                <div class="radial-stat-track segmented"><div id="stat-bar-auth" class="radial-stat-fill"></div></div>
+              </div>
+              <div class="radial-stat-row">
+                <span>STAMINA</span>
+                <div class="radial-stat-track segmented"><div id="stat-bar-spd" class="radial-stat-fill"></div></div>
+              </div>
+              <div class="radial-stat-row">
+                <span>CHAOS</span>
+                <div class="radial-stat-track segmented"><div id="stat-bar-chaos" class="radial-stat-fill"></div></div>
+              </div>
+            </div>
+
+            <div id="radial-hub-ult" class="radial-hub-ult">⚡ Executive Shockwave</div>
+          </div>
+
+          <div class="radial-footer-hint">
+            Flick mouse Left / Right or press <kbd>1</kbd> / <kbd>2</kbd> &bull; Click or release <kbd>Tab</kbd> to switch &bull; <kbd>P</kbd> Rename
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Native Modal Dialog: Manager Roster Studio -->
+    <dialog id="roster-dialog" closedby="any" aria-labelledby="roster-dialog-title">
+      <div class="roster-modal-shell">
+        <header class="roster-modal-header">
+          <div>
+            <h1 id="roster-dialog-title">Manager Roster Studio</h1>
+            <p class="roster-modal-sub">
+              Rename characters after your real managers, customize catchphrases, and drop in face photos!
+            </p>
+          </div>
+          <button type="button" id="btn-close-roster" class="roster-close-btn" aria-label="Close Manager Roster Studio">
+            ✕
+          </button>
+        </header>
+
+        <div class="roster-modal-body">
+          <aside id="roster-tabs" class="roster-tabs" aria-label="Select Manager Slot"></aside>
+
+          <form id="roster-form" class="roster-form" method="dialog">
+            <div class="photo-uploader-row">
+              <div class="photo-preview-wrap">
+                <img id="roster-photo-preview" class="roster-photo-preview" alt="Manager portrait preview" />
+              </div>
+              <div class="photo-uploader-controls">
+                <label for="roster-photo-input" class="btn-upload-photo">
+                  📷 Upload Manager Headshot
+                </label>
+                <input type="file" id="roster-photo-input" accept="image/*" hidden />
+                <button type="button" id="btn-clear-photo" class="btn-link-subtle">
+                  Use Stylized Avatar Instead
+                </button>
+                <p class="photo-hint">
+                  Auto-crops &amp; maps onto the 3D character head, ID badge, and GTA HUD wheel. Stored locally in your browser.
+                </p>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <label class="field-label">
+                <span>Manager Name</span>
+                <input type="text" id="input-mgr-name" maxlength="28" required autofocus />
+              </label>
+
+              <label class="field-label">
+                <span>Role / Title</span>
+                <input type="text" id="input-mgr-title" maxlength="36" required />
+              </label>
+            </div>
+
+            <div class="form-grid-3">
+              <label class="field-label">
+                <span>Suit / Outfit Color</span>
+                <input type="color" id="input-mgr-suit" />
+              </label>
+
+              <label class="field-label">
+                <span>Tie / Badge Accent</span>
+                <input type="color" id="input-mgr-accent" />
+              </label>
+
+              <label class="field-label">
+                <span>Ultimate Power Type</span>
+                <select id="select-mgr-ability">
+                  <option value="force_push">360° Shockwave Blast</option>
+                  <option value="standup_freeze">Freeze All HR Pursuers (8s)</option>
+                  <option value="budget_bribe">Clear 2 HR Stars + Spawn Chair</option>
+                  <option value="scope_overdrive">2x Turbo &amp; Rapid Blaster</option>
+                </select>
+              </label>
+            </div>
+
+            <label class="field-label">
+              <span>Custom Ultimate Move Name</span>
+              <input type="text" id="input-mgr-ability-name" maxlength="34" required />
+            </label>
+
+            <label class="field-label">
+              <span>Signature Catchphrases (one per line — spoken in-game!)</span>
+              <textarea id="input-mgr-catchphrases" rows="3"></textarea>
+            </label>
+
+            <footer class="roster-modal-footer">
+              <div class="roster-io-btns">
+                <button type="button" id="btn-export-roster" class="btn-outline-sm">⬇ Export JSON</button>
+                <label for="input-import-roster" class="btn-outline-sm">⬆ Import JSON</label>
+                <input type="file" id="input-import-roster" accept="application/json" hidden />
+                <button type="button" id="btn-reset-roster" class="btn-outline-sm btn-danger-outline">↺ Reset Defaults</button>
+              </div>
+
+              <div class="roster-save-btns">
+                <button type="submit" value="cancel" formnovalidate class="btn-outline-sm">Close</button>
+                <button type="button" id="btn-save-roster" class="btn-save-primary">✓ Save Manager</button>
+              </div>
+            </footer>
+          </form>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
